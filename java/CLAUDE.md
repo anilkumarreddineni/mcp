@@ -62,7 +62,12 @@ Angular/TypeScript:
 
 - New/changed endpoint, port, env var, or MCP tool: [README.md](README.md) tables, and the diagrams [architecture.html](architecture.html) / [tool-calling.html](tool-calling.html) if they show it.
 - New service or port: `start-all.bat`, `stop-all.bat`, `mcp-microservices.code-workspace`, `chat-ui/proxy.conf.json` if relevant.
-- The diagrams are also published as Claude artifacts (links in README); republish them if their HTML changes.
+- All diagram pages are also published as Claude artifacts (links in README); republish one if its HTML changes.
+
+## Diagram pages (standalone HTML in `java/`, linked from README)
+
+- [architecture.html](architecture.html), [tool-calling.html](tool-calling.html): describe this system, so keep them in sync with the code.
+- [claude-mcp-configuration.html](claude-mcp-configuration.html), [copilot-mcp-configuration.html](copilot-mcp-configuration.html): how to add the Atlassian MCP server to Claude Code (CLI and VS Code share `~/.claude.json`) and GitHub Copilot (CLI and VS Code each have their own config). Not tied to this code; change only when those tools' setup changes.
 
 ## Safety
 

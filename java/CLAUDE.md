@@ -14,7 +14,7 @@ chat-ui (Angular, 4200) --/api proxy--> mcp-client (8082) --Claude API (Spring A
 
 - `order-service`: plain REST, in-memory sample orders 1001-1005 in `OrderService` (no DB).
 - `mcp-server`: exposes `order-service` as MCP tools (`listOrders`, `getOrderStatus`) in `tools/OrderTools.java` via `@McpTool`; calls it through `clients/OrderServiceClient` (`RestClient`).
-- `mcp-client`: API-only backend. `config/ChatClientConfig` builds the `ChatClient` (system prompt, advisors: chat memory -> tool calling -> logger, MCP tools). Conversation id = `HttpSession` id. `config/ChatRequestLogFormatter` formats the Claude request log.
+- `mcp-client`: API-only backend. `config/ChatClientConfig` builds the `ChatClient` (system prompt, advisors: chat memory -> tool calling -> logger, MCP tools). Conversation id = `HttpSession` id. `config/ChatRequestLogFormatter` formats the Claude request log; `config/ClaudeApiLoggingConfig` (OkHttp interceptor) logs each Claude API call's method, URL, status and duration.
 - `chat-ui`: Angular 20, standalone components, signals, zoneless. Talks only to `/api/chat`.
 
 Git root is the parent `mcp/` folder; all projects live in `java/`. Each service is an independent Maven project (no parent POM, no shared module).
@@ -33,7 +33,7 @@ Dev machine is Windows; shell is PowerShell, so use `.\mvnw.cmd` (or `./mvnw` fr
 - Run a service: `.\mvnw.cmd spring-boot:run`
 - Start/stop everything: `start-all.bat` / `stop-all.bat` (order: order-service, mcp-server, mcp-client, chat-ui)
 - UI: `cd chat-ui; npm install; npm start`; tests `npm test -- --watch=false --browsers=ChromeHeadless` (set `CHROME_BIN` to Edge if Chrome is missing; see README)
-- Logs: `<service>/logs/<service>.log` (git-ignored, cleared by `start-all.bat`)
+- Logs (Java services only): `<service>/logs/<service>.log` (git-ignored, cleared by `start-all.bat`)
 
 After changing a service, run its tests before saying it's done.
 
@@ -50,12 +50,12 @@ Java:
 
 Java tests:
 - Class names end in `Tests`; methods are descriptive camelCase sentences (`getOrderStatusThrowsNotFoundForUnknownOrder`).
-- JUnit 5 + AssertJ + BDDMockito `given(...)`. Controllers: `@WebMvcTest` + `@MockitoBean` + `MockMvc`; plain unit tests use `mock(...)` and construct the class directly.
-- Tests never call the real Claude API.
+- JUnit 5 + AssertJ + BDDMockito `given(...)`. Controllers: `@WebMvcTest` + `@MockitoBean` + `MockMvc`. Plain unit tests use `mock(...)` and construct the class directly. HTTP clients (`OrderServiceClientTests`) use `MockRestServiceServer`. Each service has one `@SpringBootTest` `contextLoads` test.
+- Tests never call the real Claude API; `McpClientApplicationTests` sets a fake `spring.ai.anthropic.api-key`.
 
 Angular/TypeScript:
 - 2-space indent, single quotes, print width 100 (Prettier config in `package.json`, `.editorconfig`).
-- `inject()` instead of constructor injection, `signal`/`viewChild`, `takeUntilDestroyed`. Separate `.html`/`.css` files per component. Specs next to sources (`*.spec.ts`).
+- `inject()` instead of constructor injection, `signal`/`viewChild`, `takeUntilDestroyed`. Feature components use separate `.html`/`.css` files (root `App` has a one-line inline template). Specs next to sources (`*.spec.ts`).
 - User-facing error strings are exported constants (see `chat.service.ts`).
 
 ## When changing things, also update
@@ -71,7 +71,7 @@ Angular/TypeScript:
 
 ## Safety
 
-- Never commit `ANTHROPIC_API_KEY` or any secret; it comes only from the environment. Never log it.
+- Never commit `ANTHROPIC_API_KEY` or any secret; it comes only from the environment. Never log it (`ClaudeApiLoggingConfig` deliberately skips headers).
 - `mcp-client` logs full prompts at DEBUG (includes user input). Keep that switch documented if logging changes.
 
 ## Git
